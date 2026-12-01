@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h1 { text-align: center; }
+        .todo-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .todo-form input, .todo-form button {
+            padding: 10px;
+            font-size: 16px;
+        }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #ccc;
+        }
+        .todo-item.completed .title {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-delete {
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .btn-toggle {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Todo App</h1>
+    <form id="add-form" class="todo-form">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="description" placeholder="Description (optional)">
+        <button type="submit">Add Todo</button>
+    </form>
+
+    <div id="todo-list"></div>
+
+    <script>
+        const form = document.getElementById('add-form');
+        const todoList = document.getElementById('todo-list');
+
+        async function fetchTodos() {
+            const res = await fetch('/todos/');
+            const todos = await res.json();
+            todoList.innerHTML = '';
+            todos.forEach(todo => {
+                const item = document.createElement('div');
+                item.className = 'todo-item ' + (todo.completed ? 'completed' : '');
+                
+                const descHtml = todo.description ? '<p style="margin: 4px 0 0; font-size: 14px; color: #666;">' + escapeHtml(todo.description) + '</p>' : '';
+                const toggleText = todo.completed ? 'Undo' : 'Complete';
+
+                item.innerHTML = '<div><span class="title"><strong>' + escapeHtml(todo.title) + '</strong></span>' + descHtml + '</div>' +
+                    '<div class="actions">' +
+                    '<button class="btn-toggle" onclick="toggleTodo(' + todo.id + ')">' + toggleText + '</button>' +
+                    '<button class="btn-delete" onclick="deleteTodo(' + todo.id + ')">Delete</button>' +
+                    '</div>';
+
+                todoList.appendChild(item);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+
+            await fetch('/todos/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description })
+            });
+
+            form.reset();
+            fetchTodos();
+        });
+
+        async function toggleTodo(id) {
+            await fetch('/todos/' + id + '/toggle', { method: 'PATCH' });
+            fetchTodos();
+        }
+
+        async function deleteTodo(id) {
+            await fetch('/todos/' + id, { method: 'DELETE' });
+            fetchTodos();
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        window.onload = fetchTodos;
+    </script>
+</body>
+</html>
